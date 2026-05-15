@@ -1246,5 +1246,9 @@
   "1245": "A \"use cache\" with zero \\`revalidate\\` is nested inside another \"use cache\" that has no explicit \\`cacheLife\\`, which is not allowed during prerendering. Add \\`cacheLife()\\` to the outer \"use cache\" to choose whether it should be prerendered (with non-zero \\`revalidate\\`) or remain dynamic (with zero \\`revalidate\\`). Read more: https://nextjs.org/docs/messages/nested-use-cache-no-explicit-cachelife",
   "1246": "Could not validate instant UI because an expected segment was not rendered.",
   "1247": "`next internal prewarm-dev` requires Turbopack. Make sure the project is configured to use Turbopack (this is the default).",
-  "1248": "Prewarm worker exited with code %s"
+  "1248": "Prewarm worker exited with code %s",
+  "1249": "Prewarm worker exited with code %s.",
+  "1250": "Unknown prewarm unit kind: %s",
+  "1251": "Prewarm worker terminated by signal %s.",
+  "1252": "next internal prewarm-dev: no entrypoints discovered in this project. Make sure the project has an `app/` or `pages/` directory."
 }
