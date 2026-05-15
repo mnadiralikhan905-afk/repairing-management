@@ -49,6 +49,16 @@ describe('Instrumentation Client Hook', () => {
     })
   })
 
+  function filterNavigationStartLogs(logs: Array<{ message: string }>) {
+    const result = []
+    for (const log of logs) {
+      if (log.message.startsWith('[Router Transition Start]')) {
+        result.push(log.message)
+      }
+    }
+    return result
+  }
+
   describe('onRouterTransitionStart', () => {
     const { next } = nextTestSetup({
       files: path.join(__dirname, 'app-router'),
@@ -98,6 +108,56 @@ describe('Instrumentation Client Hook', () => {
         '[Router Transition Start] [push] /some-page',
         '[Router Transition Start] [traverse] /',
         '[Router Transition Start] [traverse] /some-page',
+      ])
+    })
+  })
+
+  describe('instrumentationClientInject', () => {
+    const { next } = nextTestSetup({
+      files: path.join(__dirname, 'inject'),
+    })
+
+    it('runs each injected entry before the user instrumentation-client and before hydration, in array order', async () => {
+      const browser = await next.browser('/')
+
+      const order = await browser.eval(`window.__INJECT_ORDER`)
+      expect(order).toEqual(['a', 'b', 'user'])
+
+      const injectA = await browser.eval(`window.__INJECT_A_EXECUTED_AT`)
+      const injectB = await browser.eval(`window.__INJECT_B_EXECUTED_AT`)
+      const userTime = await browser.eval(
+        `window.__INSTRUMENTATION_CLIENT_EXECUTED_AT`
+      )
+      const hydrationTime = await browser.eval(`window.__NEXT_HYDRATED_AT`)
+
+      expect(injectA).toBeDefined()
+      expect(injectB).toBeDefined()
+      expect(userTime).toBeDefined()
+      expect(hydrationTime).toBeDefined()
+
+      expect(injectA).toBeLessThanOrEqual(injectB)
+      expect(injectB).toBeLessThanOrEqual(userTime)
+      expect(userTime).toBeLessThan(hydrationTime)
+    })
+
+    it('still surfaces onRouterTransitionStart from the user instrumentation-client when injects are configured', async () => {
+      const browser = await next.browser('/')
+
+      const linkToSomePage = await browser.elementByCss('a[href="/some-page"]')
+      await linkToSomePage.click()
+      await browser.elementById('some-page')
+
+      const linkToHome = await browser.elementByCss('a[href="/"]')
+      await linkToHome.click()
+      await browser.elementById('home')
+
+      expect(filterNavigationStartLogs(await browser.log())).toEqual([
+        '[Router Transition Start] [push] /some-page a',
+        '[Router Transition Start] [push] /some-page b',
+        '[Router Transition Start] [push] /some-page user',
+        '[Router Transition Start] [push] / a',
+        '[Router Transition Start] [push] / b',
+        '[Router Transition Start] [push] / user',
       ])
     })
   })
