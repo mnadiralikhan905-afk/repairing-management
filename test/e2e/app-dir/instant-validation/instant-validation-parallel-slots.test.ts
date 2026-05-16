@@ -584,17 +584,17 @@ describe('instant validation - parallel slot configs', () => {
           await expect(browser).toDisplayCollapsedRedbox(`
            {
              "code": "E1248",
-             "description": "Could not validate instant UI because an expected segment was not rendered.
+             "description": "Route "/suspense-in-root/parallel/conditional-breadcrumbs/show-only-breadcrumbs/unblocked": Could not validate that a segment in your UI has instant navigation.
 
-           Unrendered segment:
+           This segment was dropped from rendering. Issues that would prevent instant navigation will go undetected.
+
+
+           Dropped segment:
              app/suspense-in-root/parallel/conditional-breadcrumbs/show-only-breadcrumbs/unblocked/page.tsx
 
-           Route: /suspense-in-root/parallel/conditional-breadcrumbs/show-only-breadcrumbs/unblocked
-
-           This can happen when you conditionally render a parallel route, for instance a login page when a user is logged out.
-           This can happen when a client component opts out of rendering during SSR.
-
-           You can mark this layout as not requiring instant UI with \`export const unstable_instant = false\` if you want to silence this warning.
+           Ways to fix this:
+             - Render the dropped segment
+             - Set \`export const instant = false\` on the dropped segment to skip validation
 
            Learn more: https://nextjs.org/docs/messages/unrendered-instant-segment",
              "environmentLabel": "Server",
@@ -607,17 +607,17 @@ describe('instant validation - parallel slot configs', () => {
           const result = await prerender(href)
           expect(extractBuildValidationError(result.cliOutput))
             .toMatchInlineSnapshot(`
-           "Error: Could not validate instant UI because an expected segment was not rendered.
+           "Error: Route "/suspense-in-root/parallel/conditional-breadcrumbs/show-only-breadcrumbs/unblocked": Could not validate that a segment in your UI has instant navigation.
 
-           Unrendered segment:
+           This segment was dropped from rendering. Issues that would prevent instant navigation will go undetected.
+
+
+           Dropped segment:
              app/suspense-in-root/parallel/conditional-breadcrumbs/show-only-breadcrumbs/unblocked/page.tsx
 
-           Route: /suspense-in-root/parallel/conditional-breadcrumbs/show-only-breadcrumbs/unblocked
-
-           This can happen when you conditionally render a parallel route, for instance a login page when a user is logged out.
-           This can happen when a client component opts out of rendering during SSR.
-
-           You can mark this layout as not requiring instant UI with \`export const unstable_instant = false\` if you want to silence this warning.
+           Ways to fix this:
+             - Render the dropped segment
+             - Set \`export const instant = false\` on the dropped segment to skip validation
 
            Learn more: https://nextjs.org/docs/messages/unrendered-instant-segment
                at ignore-listed frames
