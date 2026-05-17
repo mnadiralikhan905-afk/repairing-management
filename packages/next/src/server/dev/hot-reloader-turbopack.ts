@@ -133,6 +133,20 @@ import {
   setErrorsRscStreamForHtmlRequest,
 } from './serialized-errors'
 
+/**
+ * The Turbopack hot reloader, extended with extra helpers used by the
+ * `next internal prewarm-dev` command.
+ */
+export type TurbopackHotReloader = NextJsHotReloaderInterface & {
+  /**
+   * Returns the current set of route entrypoints.  Awaits the in-flight
+   * entrypoints subscription processing first, so the returned snapshot
+   * reflects everything seen by the bundler up to (and including) the
+   * first subscription event.
+   */
+  getEntrypoints(): Promise<Entrypoints>
+}
+
 const wsServer = new ws.Server({ noServer: true })
 const isTestMode = !!(
   process.env.NEXT_TEST_MODE ||
@@ -307,7 +321,7 @@ export async function createHotReloaderTurbopack(
   resetFetch: () => void,
   lockfile: Lockfile | undefined,
   serverFastRefresh?: boolean
-): Promise<NextJsHotReloaderInterface> {
+): Promise<TurbopackHotReloader> {
   const dev = true
   const buildId = 'development'
   const { nextConfig, dir: projectPath } = opts
@@ -414,7 +428,12 @@ export async function createHotReloaderTurbopack(
     },
     {
       memoryLimit: opts.nextConfig.experimental?.turbopackMemoryLimit,
-      isShortSession: false,
+      // `isShortSession: true` flips the persistent backend into
+      // `ReadWriteOnShutdown` mode, which disables the idle-snapshot
+      // scheduler so the caller is fully in charge of when to persist.
+      // Used by `next internal prewarm-dev`, which drives persistence on
+      // its own time-based schedule via `Project.persistCache()`.
+      isShortSession: opts.isShortSession ?? false,
     }
   )
   backgroundLogCompilationEvents(project, {
@@ -437,7 +456,7 @@ export async function createHotReloaderTurbopack(
 
   opts.onDevServerCleanup?.(async () => {
     setBundlerFindSourceMapImplementation(() => undefined)
-    await project.onExit()
+    await project.runExitHandlers()
     await lockfile?.unlock()
   })
   const entrypointsSubscription = project.entrypointsSubscribe()
@@ -1084,11 +1103,19 @@ export async function createHotReloaderTurbopack(
     }
   }
 
-  const hotReloader: NextJsHotReloaderInterface = {
+  const hotReloader: TurbopackHotReloader = {
     turbopackProject: project,
     activeWebpackConfigs: undefined,
     serverStats: null,
     edgeServerStats: null,
+    async getEntrypoints(): Promise<Entrypoints> {
+      // Wait for the in-flight subscription event to finish processing so
+      // the snapshot is consistent.  This resolves on the FIRST event
+      // (after the initial scan); entrypoints discovered later will not
+      // be reflected.
+      await currentEntriesHandling
+      return currentEntrypoints
+    },
     async run(req, res, _parsedUrl) {
       // intercept page chunks request and ensure them with turbopack
       if (req.url?.startsWith('/_next/static/chunks/pages/')) {

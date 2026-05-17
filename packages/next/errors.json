@@ -1244,5 +1244,14 @@
   "1243": "This \"use cache\" has a dynamic cache life that was propagated to its parent.",
   "1244": "A \"use cache\" with short \\`expire\\` (under 5 minutes) is nested inside another \"use cache\" that has no explicit \\`cacheLife\\`, which is not allowed during prerendering. Add \\`cacheLife()\\` to the outer \"use cache\" to choose whether it should be prerendered (with longer \\`expire\\`) or remain dynamic (with short \\`expire\\`). Read more: https://nextjs.org/docs/messages/nested-use-cache-no-explicit-cachelife",
   "1245": "A \"use cache\" with zero \\`revalidate\\` is nested inside another \"use cache\" that has no explicit \\`cacheLife\\`, which is not allowed during prerendering. Add \\`cacheLife()\\` to the outer \"use cache\" to choose whether it should be prerendered (with non-zero \\`revalidate\\`) or remain dynamic (with zero \\`revalidate\\`). Read more: https://nextjs.org/docs/messages/nested-use-cache-no-explicit-cachelife",
-  "1246": "Could not validate instant UI because an expected segment was not rendered."
+  "1246": "Could not validate instant UI because an expected segment was not rendered.",
+  "1247": "`next internal prewarm-dev` requires Turbopack. Make sure the project is configured to use Turbopack (this is the default).",
+  "1248": "Prewarm worker exited with code %s",
+  "1249": "Prewarm worker exited with code %s.",
+  "1250": "Unknown prewarm unit kind: %s",
+  "1251": "Prewarm worker terminated by signal %s.",
+  "1252": "next internal prewarm-dev: no entrypoints discovered in this project. Make sure the project has an `app/` or `pages/` directory.",
+  "1253": "`next internal prewarm-dev` requires the Turbopack persistent dev cache. Enable it with `experimental.turbopackFileSystemCacheForDev: true` in next.config.",
+  "1254": "`next internal prewarm-dev` requires Turbopack; Rspack is not supported.",
+  "1255": "Assertion failed: prewarmDevServer must be invoked with TURBOPACK=1 in the env."
 }
