@@ -101,14 +101,22 @@ impl Deref for ExternalEndpoint {
 
 /// Build an `IssueFilter` by reading the project from the endpoint's
 /// `OperationVc<OptionEndpoint>` and extracting ignore rules from its config.
-async fn issue_filter_from_endpoint(
-    endpoint_op: OperationVc<OptionEndpoint>,
-) -> Result<Vc<IssueFilter>> {
-    let endpoint_option = endpoint_op.connect().await?;
-    if let Some(ep) = &*endpoint_option {
-        Ok(ep.project().issue_filter())
-    } else {
-        Ok(IssueFilter::warnings_and_foreign_errors().cell())
+///
+/// If the upstream endpoint operation fails to resolve (e.g. because the build
+/// graph cannot be evaluated transiently — for example during a mid-session
+/// `node_modules` reshuffle), this falls back to a default filter rather than
+/// propagating the error.  In this scenario we believe the caller will already be observing the
+/// same error
+async fn issue_filter_from_endpoint(endpoint_op: OperationVc<OptionEndpoint>) -> Vc<IssueFilter> {
+    match endpoint_op.connect().await {
+        Ok(endpoint_option) => {
+            if let Some(ep) = &*endpoint_option {
+                ep.project().issue_filter()
+            } else {
+                IssueFilter::warnings_and_foreign_errors().cell()
+            }
+        }
+        Err(_) => IssueFilter::warnings_and_foreign_errors().cell(),
     }
 }
 
@@ -124,7 +132,7 @@ async fn get_written_endpoint_with_issues_operation(
     endpoint_op: OperationVc<OptionEndpoint>,
 ) -> Result<Vc<WrittenEndpointWithIssues>> {
     let write_to_disk_op = endpoint_write_to_disk_operation(endpoint_op);
-    let filter = issue_filter_from_endpoint(endpoint_op).await?;
+    let filter = issue_filter_from_endpoint(endpoint_op).await;
     let (written, issues, effects) =
         strongly_consistent_catch_collectables(write_to_disk_op, filter).await?;
     Ok(WrittenEndpointWithIssues {
@@ -230,7 +238,7 @@ async fn subscribe_issues_and_diags_operation(
     let changed_op = endpoint_server_changed_operation(endpoint_op);
 
     if should_include_issues {
-        let filter = issue_filter_from_endpoint(endpoint_op).await?;
+        let filter = issue_filter_from_endpoint(endpoint_op).await;
         let (changed_value, issues, effects) =
             strongly_consistent_catch_collectables(changed_op, filter).await?;
         Ok(EndpointIssuesAndDiags {
